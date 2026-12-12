@@ -128,3 +128,5 @@ See [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Author
 
 <Your name>: solo project. See [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+
+**Known issue:** the test files are included, but Jest currently fails to load its TypeScript transformer on the development machine, so the tests have not been run.
