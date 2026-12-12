@@ -1,0 +1,6 @@
+{
+  "rootDir": "../src",
+  "testEnvironment": "node",
+  "testRegex": "\\.spec\\.ts$",
+  "transform": { "^.+\\.(t|j)s$": "@swc/jest" }
+}

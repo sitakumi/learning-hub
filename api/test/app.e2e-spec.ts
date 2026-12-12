@@ -1,29 +1,28 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
 
-describe('AppController (e2e)', () => {
-  let app: INestApplication<App>;
+describe('API (e2e)', () => {
+  let app: INestApplication;
+  const prisma = { book: { findMany: jest.fn().mockResolvedValue([{ id: 1, title: 'Mindset' }]) } };
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService).useValue(prisma).compile();
+    app = moduleRef.createNestApplication();
     await app.init();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
-  });
+  afterAll(() => app.close());
 
-  afterEach(async () => {
-    await app.close();
-  });
+  it('lists books', () =>
+    request(app.getHttpServer()).get('/books').expect(200, [{ id: 1, title: 'Mindset' }]));
+
+  it('protects the reading list', () =>
+    request(app.getHttpServer()).get('/reading-list').expect(401));
+
+  it('validates registration', () =>
+    request(app.getHttpServer()).post('/auth/register').send({ email: 'bad' }).expect(400));
 });
