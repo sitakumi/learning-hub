@@ -18,6 +18,7 @@ model User {
   email        String            @unique
   name         String
   passwordHash String
+  readingGoal  Int               @default(5)
   createdAt    DateTime          @default(now())
   readingList  ReadingListItem[]
 }
