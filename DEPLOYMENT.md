@@ -1,98 +1,47 @@
 # Deployment
 
-| Part | Platform | URL |
+## Database (Supabase)
+
+1. Create a PostgreSQL project.
+2. Copy the **Session pooler** connection string (port 5432).
+
+## API (Render web service)
+
+| Setting | Value |
+|---|---|
+| Root Directory | `api` |
+| Build Command | `npm install --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy && npx prisma db seed` |
+| Start Command | `npm run start:prod` |
+| Variables | `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` |
+
+## Client (Vercel)
+
+| Setting | Value |
+|---|---|
+| Root Directory | `client` |
+| Framework | Vite |
+| Variable | `VITE_API_URL` (the Render URL, no trailing slash) |
+
+After the first client deploy, set `CLIENT_URL` in Render to the Vercel URL and redeploy.
+
+## Issues resolved
+
+### API
+
+| Problem | Cause | Fix |
 |---|---|---|
-| Database | <e.g. Neon / Supabase / Railway> | (private) |
-| API (`api/`) | <e.g. Render / Railway> | <https://your-api-url> |
-| Client (`client/`) | <e.g. Vercel / Netlify> | <https://your-client-url> |
+| Build: `Property 'user' does not exist on type 'PrismaService'` | `PrismaService` did not extend `PrismaClient` | Extended `PrismaClient` |
+| Build: circular definition of `AppController` | Wrong code in `app.controller.ts` | Restored the controller |
+| Database URL rejected | Value did not start with `postgresql://` | Corrected the variable in Render |
+| `P1000` authentication failed | Password in Render did not match the database | Reset the password and updated Render |
+| `P1001` database unreachable from the local machine | Connection failed on the local network | Applied migrations from Render instead |
+| Migration failed: table missing | Initial migration was not in the repo | Generated it with `prisma migrate diff` and cleared the failed migration record |
+| Service exited right after starting | `main.ts` did not call `bootstrap()` | Added the call |
+| Start command failed to run the app | Typed as `npm run start: prod` | Changed to `npm run start:prod` |
 
-Deployed from branch `main`, commit `<short-sha>`.
+### Client
 
----
-
-## 1. Database
-
-1. Created a <PostgreSQL> instance on <platform>.
-2. Copied the connection string into the API's `DATABASE_URL`.
-3. Ran migrations against production:
-   ```bash
-   npx prisma migrate deploy
-   ```
-4. (Optional) Seeded data: `<command>`.
-
-## 2. API (`api/`)
-
-**Platform settings**
-
-| Setting | Value |
-|---|---|
-| Root directory | `api` |
-| Build command | `npm install && npx prisma generate && npm run build` |
-| Start command | `npm run start:prod` (or `npx prisma migrate deploy && node dist/main`) |
-| Node version | <version> |
-
-**Environment variables**
-
-| Name | Purpose |
-|---|---|
-| `DATABASE_URL` | Production DB connection |
-| `JWT_SECRET` | Token signing (long random string) |
-| `JWT_EXPIRES_IN` | Token lifetime |
-| `CORS_ORIGIN` | Deployed client URL |
-| `PORT` | Provided by host |
-
-**Verification:** `GET <api-url>/<health-or-resource>` returns `200`.
-
-## 3. Client (`client/`)
-
-**Platform settings**
-
-| Setting | Value |
-|---|---|
-| Root directory | `client` |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Node version | <version> |
-
-**Environment variables**
-
-| Name | Value |
-|---|---|
-| `VITE_API_URL` | Deployed API URL (no trailing slash) |
-
-**SPA routing:** added a rewrite so deep links resolve to `index.html` (`vercel.json` / `_redirects`).
-
-## 4. Issues Encountered and Fixes
-
-Record every real problem here. Graders look for this section. Suggested format:
-
-### Issue: <short title>
-- **Where:** api / client / database
-- **Symptom:** what you saw (error message, behavior)
-- **Cause:** what was actually wrong
-- **Fix:** what you changed (config, code, env var)
-
-Common ones to check whether you hit:
-- CORS blocked requests: `CORS_ORIGIN` didn't match the deployed client URL
-- Prisma client missing at runtime: added `prisma generate` to the build
-- Migrations not applied: used `migrate deploy`, not `migrate dev`
-- Client calling `localhost`: `VITE_API_URL` not set at build time (Vite bakes it in)
-- 404 on page refresh: missing SPA rewrite
-- Cold-start delay on free tier: noted in README
-
-## 5. Post-Deploy Regression Checklist
-
-- [ ] Register new user
-- [ ] Login / logout, protected routes reject without a token
-- [ ] Browse / search / filter
-- [ ] Add, update, remove reading list item
-- [ ] Advanced feature works end-to-end
-- [ ] Works on mobile viewport
-- [ ] Deployed commit matches `main` on GitHub
-
-## 6. Redeploying
-
-```bash
-git push origin main     # auto-deploys both services
-```
-Manual steps (if any): <migrations, env changes>.
+| Problem | Cause | Fix |
+|---|---|---|
+| Vercel could not import the repo | Vercel GitHub app not installed | Installed it for this repository |
+| API calls need to be allowed by CORS | API only accepts the origin in `CLIENT_URL` | Set it to the Vercel production URL |

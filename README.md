@@ -1,132 +1,95 @@
-# <App Name>
+# Learning Hub
 
-> One-sentence pitch: what it does and who it's for.
+A reading app supporting **SDG 4: Quality Education**. Learners browse books on learning and education, keep a reading list, track their progress and set a reading goal.
 
-**Live app:** <https://your-client-url>
-**Live API:** <https://your-api-url> (Swagger/docs: `<https://your-api-url/api>` if enabled)
+## Live links
 
-## SDG Alignment
+- App: https://learning-hub-khaki-six.vercel.app
+- API: https://learning-hub-hck1.onrender.com/books
 
-This project supports **SDG <number>: <goal name>** (and SDG <number>, if applicable).
-Explain in 2–3 sentences how the app contributes (the problem, who benefits, how the features address it).
+The API runs on a free plan and sleeps when idle, so the first request can be slow.
 
 ## Features
 
-- **Authentication**: register, login, JWT-protected routes
-- **<Core feature, e.g. Reading list>**: add, update status, remove, per-user ownership
-- **<Browse/search/filter>**: ...
-- **Advanced feature: <name>**: one or two lines on what it does end-to-end (API + UI)
-- **Responsive UI**: works on mobile and desktop
+- Register and log in (JWT authentication, hashed passwords)
+- Book catalog with search and genre filter
+- Personal reading list: add and remove books
+- Reading progress by page, with status updated automatically
+- Reading goal with completed-books tracker
+
+## Tech stack
+
+- API: NestJS, Prisma 6, PostgreSQL (Supabase)
+- Client: React, Vite
+- Hosting: Render (API), Vercel (client)
 
 ## Screenshots
 
-| Home / Browse | Detail | Reading list |
-|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Detail](docs/screenshots/detail.png) | ![List](docs/screenshots/list.png) |
+### Catalog
+![Catalog](docs/screenshots/catalog.png)
 
-| Advanced feature | Mobile view |
-|---|---|
-| ![Advanced](docs/screenshots/advanced.png) | ![Mobile](docs/screenshots/mobile.png) |
+### Reading list, progress and goal
+![Reading list](docs/screenshots/reading-list.png)
 
-## Tech Stack
+### Log in
+![Log in](docs/screenshots/login.png)
 
-| Layer | Technology |
-|---|---|
-| Frontend | React, Vite, <CSS approach> |
-| Backend | NestJS, TypeScript |
-| Database | <PostgreSQL>, Prisma ORM |
-| Auth | JWT (passport-jwt), bcrypt |
-| Testing | Jest, Supertest |
-| Hosting | Frontend: <host>, API: <host>, DB: <host> |
+## API
 
-## Project Structure
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /auth/register | No | Create an account |
+| POST | /auth/login | No | Log in |
+| GET | /auth/me | Yes | Current user |
+| GET | /books | No | List books |
+| GET | /reading-list | Yes | Items, goal and completed count |
+| POST | /reading-list | Yes | Add a book (`bookId`) |
+| PATCH | /reading-list/:id | Yes | Save progress (`currentPage`) |
+| DELETE | /reading-list/:id | Yes | Remove an item |
+| PATCH | /goal | Yes | Set the reading goal (`goal`) |
+
+## Local setup
+
+Requires Node.js 20 or later and a PostgreSQL database.
+
+### API
+
+Create `api/.env`:
 
 ```
-.
-├── api/        # NestJS backend (Prisma schema, modules, tests)
-├── client/     # React + Vite frontend
-├── README.md
-├── DEPLOYMENT.md
-└── CONTRIBUTIONS.md
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/postgres"
+JWT_SECRET="a-long-random-string"
+CLIENT_URL="http://localhost:5173"
 ```
 
-## Setup Instructions
+Then run:
 
-### Prerequisites
-
-- Node.js <version>+
-- npm <version>+
-- A <PostgreSQL> database (local or hosted)
-
-### 1. Clone
-
-```bash
-git clone <repo-url>
-cd <repo-name>
 ```
-
-### 2. Backend (`api/`)
-
-```bash
 cd api
 npm install
-cp .env.example .env     # fill in values below
-npx prisma migrate dev
-npx prisma db seed       # if you have a seed script
-npm run start:dev        # http://localhost:3000
+npx prisma migrate deploy
+npx prisma db seed
+npm run start:dev
 ```
 
-`api/.env`:
+### Client
+
+Create `client/.env` containing `VITE_API_URL=http://localhost:3000`, then:
 
 ```
-DATABASE_URL=
-JWT_SECRET=
-JWT_EXPIRES_IN=
-CORS_ORIGIN=http://localhost:5173
-```
-
-### 3. Frontend (`client/`)
-
-```bash
 cd client
 npm install
-cp .env.example .env
-npm run dev              # http://localhost:5173
+npm run dev
 ```
 
-`client/.env`:
+## Tests
 
 ```
-VITE_API_URL=http://localhost:3000
-```
-
-## Running Tests
-
-```bash
 cd api
-npm run test             # unit tests (mocked Prisma)
-npm run test:e2e         # e2e tests
-npm run test:cov         # coverage
+npm test
+npm run test:e2e
 ```
 
-**What's covered:** auth service (hashing, login failure paths), reading list ownership rules, validation, and the advanced feature's core logic.
-
-## API Overview
-
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| POST | `/auth/register` | Create account | No |
-| POST | `/auth/login` | Get JWT | No |
-| GET | `/<resource>` | List | Yes/No |
-| POST | `/<resource>` | Create | Yes |
-| ... | ... | ... | ... |
-
-## Deployment
-
-See [DEPLOYMENT.md](DEPLOYMENT.md).
-
-## Author
-
-<Your name>: solo project. See [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+Tests replace Prisma with mocks, so they do not need a database.
 
 **Known issue:** the test files are included, but Jest currently fails to load its TypeScript transformer on the development machine, so the tests have not been run.
